@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QuoteStudio — Shubham Communication & Your Digisathi</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } }
+  };
+</script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  @page {
+    size: A4 portrait;
+    margin: 10mm 10mm 14mm 10mm;
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 9px; color: #64748b; }
+  }
+  @media print {
+    body { background: #fff !important; color: #0f172a !important; }
+    .no-print { display: none !important; }
+    .print-only-wrap { display: block !important; width: 100% !important; max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+    .print-sheet { box-shadow: none !important; border: none !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; }
+    .avoid-break { break-inside: avoid; page-break-inside: avoid; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  }
+  .magic-glow { box-shadow: 0 0 0 1px rgba(99,102,241,0.25), 0 8px 24px -6px rgba(99,102,241,0.18); }
+</style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased">
+
+<div id="app"></div>
+<div id="modalRoot"></div>
+<div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 text-xs font-semibold shadow-2xl"></div>
+
+<script>
+// ============================================================================
+// 1. COMPANIES & CATALOGUE (STRICTLY ISOLATED)
+// ============================================================================
+const KEYS = {
+  quotes: 'qs_quotes_v3',
+  customers: 'qs_customers_v3',
+  companies: 'qs_companies_v3',
+  sheetUrl: 'shubham_sheet_webhook_v1',
+  theme: 'qs_theme_v3'
+};
+
+const DEFAULT_COMPANIES = {
+  shubham: {
+    id: 'shubham',
+    name: 'Shubham Communication',
+    shortCode: 'SC',
+    tagline: 'WhatsApp Business API, Chatbot & Automation',
+    website: 'https://shubhamcommunication.com/',
+    email: 'shubham@shubhamcommunication.in',
+    phone: '',
+    upiId: '',
+    gstin: '',
+    address: '',
+    bankInfo: 'Bandhan Bank • A/c: 10210005775886 • IFSC: BDBL0001031 (Uttarpara)',
+    logoUrl: 'https://i.ibb.co/jZbfqh1f/Whats-App-Image-2026-11-27-at-12-38-31-1.jpg',
+    trustLinks: 'Website: shubhamcommunication.com • Automation & Official Meta API Partner',
+    palette: { primary: '#0F172A', secondary: '#1D4ED8', accent: '#0EA5E9', softBg: '#EFF6FF' },
+    timeline: ['Day 1: Onboarding & Docs', 'Day 2–4: API & Flow Setup', 'Day 5: Testing & Go-Live'],
+    catalogue: [
+      { key: ['bulk', 'broadcast', 'message', 'msg', 'sms'], name: 'Bulk Messaging', desc: 'Scheduled WhatsApp broadcast campaign platform with audience segmentation and delivery analytics.', unit: 'Month', chargeType: 'recurring', gst: 18 },
+      { key: ['api', 'setup', 'onboarding', 'cloud'], name: 'WhatsApp Business API Setup', desc: 'Official Meta Cloud API onboarding, webhook configuration, and number verification.', unit: 'One-Time', chargeType: 'one-time', gst: 18 },
+      { key: ['chatbot', 'bot', 'flow'], name: 'WhatsApp Chatbot Setup', desc: 'Interactive multi-step chatbot flows, keyword triggers, and automated lead capture.', unit: 'Project', chargeType: 'one-time', gst: 18 },
+      { key: ['automation', 'workflow', 'crm', 'webhook'], name: 'Workflow & WhatsApp Automation', desc: 'Automated alerts, payment reminders, and CRM/Google Sheet webhook integration.', unit: 'Month', chargeType: 'recurring', gst: 18 },
+      { key: ['template'], name: 'Template Message Setup', desc: 'Utility and marketing template structuring, dynamic variables, and Meta approval submission.', unit: 'Pack', chargeType: 'one-time', gst: 18 },
+      { key: ['support', 'inbox', 'agent'], name: 'Customer Support Automation', desc: 'Shared team inbox routing, auto-replies, and SLA alerts.', unit: 'Month', chargeType: 'recurring', gst: 18 },
+      { key: ['maintenance', 'amc'], name: 'Monthly Maintenance', desc: 'Ongoing API monitoring, flow updates, and priority technical support.', unit: 'Month', chargeType: 'recurring', gst: 18 }
+    ],
+    defaultTerms: [
+      'Quotation valid until the expiry date mentioned above.',
+      'Official Meta conversation charges (if applicable) are billed at actuals.',
+      '50% advance required to initiate setup; balance upon go-live.'
+    ]
+  },
+  digisathi: {
+    id: 'digisathi',
+    name: 'Your Digisathi',
+    shortCode: 'YD',
+    tagline: 'Digital Marketing, SEO, Web & Branding',
+    website: 'https://yourdigisathi.com/',
+    email: 'support@digisathi.com',
+    phone: '',
+    upiId: '',
+    gstin: '',
+    address: '',
+    bankInfo: '',
+    logoUrl: 'https://i.ibb.co/gMVcbJMj/Whats-App-Image-2026-12-01-at-13-25-02.jpg',
+    trustLinks: 'Website: yourdigisathi.com • Digital Growth, SEO & Performance Marketing',
+    palette: { primary: '#4C1D95', secondary: '#7C3AED', accent: '#F59E0B', softBg: '#F5F3FF' },
+    timeline: ['Week 1: Audit & Strategy', 'Week 2: Creatives & Launch', 'Month-End: ROI Report'],
+    catalogue: [
+      { key: ['social', 'smm', 'instagram', 'facebook', 'insta', 'fb'], name: 'Social Media Management', desc: 'Monthly content calendar, branded creatives, copywriting, and audience growth.', unit: 'Month', chargeType: 'recurring', gst: 18 },
+      { key: ['seo', 'ranking', 'search'], name: 'SEO Services', desc: 'Technical SEO audit, keyword strategy, on-page optimization, and monthly ranking reports.', unit: 'Month', chargeType: 'recurring', gst: 18 },
+      { key: ['website', 'web', 'landing', 'site'], name: 'Website Development', desc: 'Responsive high-converting business website with modern UI/UX and lead forms.', unit: 'Project', chargeType: 'one-time', gst: 18 },
+      { key: ['gbp', 'google business', 'map', 'gmb'], name: 'Google Business Profile Management', desc: 'Local SEO optimization, weekly GBP updates, and review strategy.', unit: 'Month', chargeType: 'recurring', gst: 18 },
+      { key: ['reel', 'video'], name: 'Reels Creation', desc: 'Short-form video scripting, motion editing, and brand-aligned reels.', unit: 'Pack', chargeType: 'recurring', gst: 18 },
+      { key: ['graphic', 'design', 'poster', 'banner'], name: 'Graphic Designing', desc: 'Custom brand creatives, ad banners, and promotional visuals.', unit: 'Pack', chargeType: 'one-time', gst: 18 },
+      { key: ['brand', 'branding', 'logo'], name: 'Branding & Identity', desc: 'Complete visual identity kit including logo, colour palette, and brand guidelines.', unit: 'Project', chargeType: 'one-time', gst: 18 },
+      { key: ['package', 'digital marketing', 'ads'], name: 'Digital Marketing Package', desc: 'Full-funnel growth package combining Social Media, SEO, and Performance Ads.', unit: 'Month', chargeType: 'recurring', gst: 18 }
+    ],
+    defaultTerms: [
+      'Quotation valid until the expiry date mentioned above.',
+      'Paid ad spend (Meta/Google Ads) is borne directly by the client.',
+      '50% advance upon confirmation; up to 2 design revision rounds included.'
+    ]
+  }
+};
+
+// ============================================================================
+// 2. HELPERS & MATH
+// ============================================================================
+const read = (k, fb) => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : structuredClone(fb); } catch { return structuredClone(fb); } };
+const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtINR = n => '₹' + (Number(n)||0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtClean = n => '₹' + Math.round(Number(n)||0).toLocaleString('en-IN');
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.remove('hidden');
+  clearTimeout(window.__tt); window.__tt = setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+function numToWords(amt) {
+  let n = Math.abs(Math.round(amt || 0));
+  if (!n) return 'RUPEES ZERO ONLY';
+  const a = ['','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE','TEN','ELEVEN','TWELVE','THIRTEEN','FOURTEEN','FIFTEEN','SIXTEEN','SEVENTEEN','EIGHTEEN','NINETEEN'];
+  const b = ['','','TWENTY','THIRTY','FORTY','FIFTY','SIXTY','SEVENTY','EIGHTY','NINETY'];
+  const two = x => x < 20 ? a[x] : b[Math.floor(x/10)] + (x%10 ? ' ' + a[x%10] : '');
+  const three = x => (x>=100 ? a[Math.floor(x/100)] + ' HUNDRED ' : '') + (x%100 > 0 ? two(x%100) : '');
+  let r = '';
+  if (n >= 10000000) { r += two(Math.floor(n/10000000)) + ' CRORE '; n %= 10000000; }
+  if (n >= 100000)   { r += two(Math.floor(n/100000)) + ' LAKH '; n %= 100000; }
+  if (n >= 1000)     { r += two(Math.floor(n/1000)) + ' THOUSAND '; n %= 1000; }
+  if (n > 0) r += three(n);
+  return 'RUPEES ' + r.trim() + ' ONLY';
+}
+
+function computeQuote(q) {
+  const hasGst = q.gstMode !== 'none';
+  const gstRate = hasGst ? (Number(q.gstPercent) || 18) / 100 : 0;
+  let subtotal = 0, oneTimeBase = 0, monthlyBase = 0;
+
+  const lines = q.items.map(it => {
+    const qty = Math.max(0, Number(it.qty) || 0);
+    const rate = Math.max(0, Number(it.rate) || 0);
+    const base = qty * rate;
+    subtotal += base;
+    if (it.chargeType === 'recurring') monthlyBase += base;
+    else oneTimeBase += base;
+    return { ...it, base };
+  });
+
+  let discount = q.discountType === 'percent'
+    ? subtotal * (Math.min(100, Math.max(0, Number(q.discountValue) || 0)) / 100)
+    : Math.max(0, Number(q.discountValue) || 0);
+  if (discount > subtotal) discount = subtotal;
+
+  const taxable = subtotal - discount;
+  const discRatio = subtotal > 0 ? taxable / subtotal : 1;
+  const tax = taxable * gstRate;
+  const cgst = q.gstMode === 'intra' ? tax / 2 : 0;
+  const sgst = q.gstMode === 'intra' ? tax / 2 : 0;
+  const igst = q.gstMode === 'inter' ? tax : 0;
+  const grandTotal = taxable + tax;
+
+  const oneTimeTotal = (oneTimeBase * discRatio) * (1 + gstRate);
+  const monthlyTotal = (monthlyBase * discRatio) * (1 + gstRate);
+  const payableToday = (oneTimeBase > 0 && monthlyBase > 0) ? (oneTimeTotal + (monthlyBase * discRatio / Math.max(1, getFirstMonthFactor(q.items))) * (1 + gstRate)) : grandTotal;
+
+  const advPct = Math.min(100, Math.max(0, Number(q.advancePercent) || 0));
+  const advanceAmt = advPct > 0 ? Math.round(grandTotal * (advPct / 100)) : 0;
+  const balanceAmt = Math.max(0, grandTotal - advanceAmt);
+
+  return {
+    lines, subtotal, discount, taxable, tax, cgst, sgst, igst, grandTotal,
+    oneTimeBase, monthlyBase, oneTimeTotal, monthlyTotal,
+    hasBothTypes: oneTimeBase > 0 && monthlyBase > 0,
+    advanceAmt, balanceAmt
+  };
+}
+
+function getFirstMonthFactor(items) {
+  const rec = items.find(i => i.chargeType === 'recurring');
+  return rec && Number(rec.qty) > 1 && /month/i.test(rec.unit || '') ? Number(rec.qty) : 1;
+}
+
+// ============================================================================
+// 3. STATE & MAGIC PARSER ("bulk message monthly 999 one time setup 5000")
+// ============================================================================
+const state = {
+  companies: read(KEYS.companies, DEFAULT_COMPANIES),
+  quotes: read(KEYS.quotes, []),
+  customers: read(KEYS.customers, []),
+  theme: read(KEYS.theme, 'light'),
+  mobileView: 'edit', // 'edit' | 'preview'
+  q: null,
+  lastRateHints: []
+};
+
+function applyTheme() {
+  document.documentElement.classList.toggle('dark', state.theme === 'dark');
+  write(KEYS.theme, state.theme);
+}
+applyTheme();
+
+function nextQuoteNo(cid) {
+  const code = state.companies[cid].shortCode;
+  const yr = new Date().getFullYear();
+  let max = 0;
+  state.quotes.filter(x => x.companyId === cid).forEach(x => {
+    const m = (x.quoteNo || '').match(/(\d+)$/);
+    if (m) max = Math.max(max, parseInt(m[1], 10));
+  });
+  return `QTN-${code}-${yr}-${String(max + 1).padStart(3, '0')}`;
+}
+
+function createBlankQuote(cid = 'shubham') {
+  const comp = state.companies[cid];
+  const today = new Date();
+  const valid = new Date(today.getTime() + 15 * 86400000);
+  return {
+    id: 'Q-' + Date.now(),
+    companyId: cid,
+    quoteNo: nextQuoteNo(cid),
+    date: today.toISOString().slice(0, 10),
+    validUntil: valid.toISOString().slice(0, 10),
+    status: 'Sent',
+    template: 'modern', // minimal | corporate | modern | creative
+    gstMode: 'none',    // none | intra | inter
+    gstPercent: 18,
+    subject: '',
+    client: { name: '', phone: '', email: '', gstin: '', address: '', website: '' },
+    coBranded: false,
+    clientGoal: '',
+    showTimeline: true,
+    showApproveBtn: true,
+    showQr: Boolean(comp.upiId),
+    items: [{ name: 'Bulk Messaging', desc: comp.catalogue[0].desc, qty: 1, unit: 'Month', rate: 999, chargeType: 'recurring' }],
+    discountType: 'flat',
+    discountValue: 0,
+    advancePercent: 50,
+    terms: [...comp.defaultTerms]
+  };
+}
+state.q = createBlankQuote('shubham');
+
+// SMART 1-LINE MAGIC PARSER (Works instantaneously offline & handles natural typing!)
+function runMagicParse(rawInput) {
+  const text = (rawInput || '').trim();
+  if (!text) { toast('Type something like: bulk message monthly 999 one time setup 5000'); return; }
+
+  const q = state.q;
+  const comp = state.companies[q.companyId];
+  let work = text;
+
+  // 1. Extract GSTIN & auto-set GST mode
+  const gstMatch = work.match(/\b(\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z\d][A-Z])\b/i);
+  if (gstMatch) {
+    q.client.gstin = gstMatch[1].toUpperCase();
+    q.gstMode = q.client.gstin.startsWith('19') ? 'intra' : 'inter';
+    work = work.replace(gstMatch[0], ' ');
+  }
+
+  // 2. Extract 10-digit Indian phone
+  const phMatch = work.match(/(?:\+?91[\s-]?)?([6-9]\d{9})\b/);
+  if (phMatch) {
+    q.client.phone = phMatch[1];
+    work = work.replace(phMatch[0], ' ');
+  }
+
+  // 3. Extract email
+  const emMatch = work.match(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/);
+  if (emMatch) {
+    q.client.email = emMatch[0];
+    work = work.replace(emMatch[0], ' ');
+  }
+
+  // 4. Extract global discount if mentioned (e.g. "10% discount")
+  const discMatch = work.match(/(\d+)\s*%\s*(?:off|discount|disc)/i);
+  if (discMatch) {
+    q.discountType = 'percent';
+    q.discountValue = Number(discMatch[1]);
+    work = work.replace(discMatch[0], ' ');
+  }
+
+  // 5. Optional client name if before comma/for/ke without numbers
+  const commaParts = work.split(',');
+  if (commaParts.length > 1 && !/\d/.test(commaParts[0]) && commaParts[0].trim().length > 1 && commaParts[0].trim().length < 40) {
+    const first = commaParts[0].trim();
+    const isServiceWord = comp.catalogue.some(c => c.key.some(k => first.toLowerCase().includes(k)));
+    if (!isServiceWord) {
+      q.client.name = titleCase(first);
+      work = commaParts.slice(1).join(' ');
+    }
+  }
+
+  // 6. Clean currency symbols & commas inside numbers ("5,000" -> "5000")
+  work = work.replace(/(\d),(\d{3})/g, '$1$2').replace(/₹|rs\.?|inr|\/-|@/gi, ' ').replace(/\s+/g, ' ').trim();
+
+  // 7. Protect quantity phrases ("6 month", "2 pcs", "3 yr") with underscores so we split cleanly after PRICES!
+  work = work.replace(/(\d+)\s+(months?|mos?|years?|yrs?|pcs?|nos?|users?|days?)\b/gi, '$1__$2');
+
+  // 8. Split into item chunks right after standalone price numbers OR "and"/"+"/","
+  const chunks = work
+    .replace(/(\b\d+(?:\.\d+)?)\s+(?=[a-zA-Z])/g, '$1|||')
+    .replace(/\s+(?:and|\+|&)\s+/gi, '|||')
+    .split('|||')
+    .map(s => s.trim())
+    .filter(Boolean);
+
+  const parsedItems = [];
+  for (const ch of chunks) {
+    // Restore quantity tokens
+    let seg = ch.replace(/(\d+)__([a-zA-Z]+)/g, '$1 $2');
+
+    // Extract qty if "6 month" / "2 pcs"
+    let qty = 1, unit = '';
+    const qMatch = seg.match(/\b(\d+)\s+(months?|mos?|years?|yrs?|pcs?|nos?|users?|days?)\b/i);
+    if (qMatch) {
+      qty = Number(qMatch[1]) || 1;
+      unit = /year|yr/i.test(qMatch[2]) ? 'Year' : /month|mo/i.test(qMatch[2]) ? 'Month' : titleCase(qMatch[2]);
+      seg = seg.replace(qMatch[0], ' ');
+    }
+
+    // Extract price (last remaining number in chunk)
+    const nums = seg.match(/\b\d+(?:\.\d+)?\b/g);
+    const rate = nums ? Number(nums[nums.length - 1]) : 0;
+    if (nums) seg = seg.replace(new RegExp('\\b' + nums[nums.length - 1] + '\\b'), ' ');
+
+    const cleanPhrase = seg.replace(/\s+/g, ' ').trim();
+    const low = cleanPhrase.toLowerCase();
+
+    const isRecurring = /\b(monthly|month|recurring|yearly|annual|sub)\b/i.test(ch);
+    const isOneTime = /\b(one[\s-]?time|setup|onetime|installation|onboarding)\b/i.test(ch);
+
+    // Match against company catalogue
+    const catHit = comp.catalogue.find(c => c.key.some(k => low.includes(k)));
+    let name = '', desc = '', chargeType = isRecurring ? 'recurring' : (isOneTime ? 'one-time' : 'one-time');
+
+    if (isOneTime && !catHit) {
+      name = titleCase(cleanPhrase || 'One-Time Setup & Onboarding');
+      desc = 'Initial account configuration, system setup, onboarding, testing, and go-live readiness.';
+      unit = unit || 'One-Time';
+      chargeType = 'one-time';
+    } else if (catHit) {
+      name = catHit.name + (isRecurring && !/month/i.test(catHit.name) ? ' (Monthly)' : '');
+      desc = catHit.desc;
+      unit = unit || (isRecurring ? 'Month' : catHit.unit);
+      chargeType = isRecurring ? 'recurring' : (isOneTime ? 'one-time' : catHit.chargeType);
+    } else if (cleanPhrase) {
+      name = titleCase(cleanPhrase);
+      desc = `Professional ${name} delivered by ${comp.name} with complete quality assurance and support.`;
+      unit = unit || (isRecurring ? 'Month' : 'Unit');
+    }
+
+    if (name || rate > 0) {
+      parsedItems.push({ name: name || 'Service Item', desc, qty, unit: unit || 'Unit', rate, chargeType });
+    }
+  }
+
+  if (parsedItems.length) {
+    q.items = parsedItems;
+    q.subject = 'Proposal for ' + parsedItems.map(i => i.name.replace(/\s*\(.*?\)/g, '')).slice(0, 3).join(' & ');
+    if (q.client.name) checkLastRates(q.client.name);
+    render();
+    toast(`Created ${parsedItems.length} item(s) automatically!`);
+  } else {
+    toast('Could not detect items — try: "bulk message monthly 999 one time setup 5000"');
+  }
+}
+
+function titleCase(str) {
+  return String(str || '').replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+}
+
+// ============================================================================
+// 4. RETURNING CLIENT "LAST QUOTED RATE MEMORY"
+// ============================================================================
+function checkLastRates(clientName) {
+  const name = (clientName || '').trim().toLowerCase();
+  if (!name) { state.lastRateHints = []; return; }
+  const pastQuotes = state.quotes.filter(x =>
+    x.companyId === state.q.companyId &&
+    (x.client?.name || '').trim().toLowerCase() === name
+  );
+  if (!pastQuotes.length) { state.lastRateHints = []; return; }
+
+  const seen = new Map();
+  pastQuotes.forEach(pq => {
+    (pq.items || []).forEach(it => {
+      const k = (it.name || '').trim().toLowerCase();
+      if (k && !seen.has(k)) {
+        seen.set(k, { name: it.name, rate: it.rate, unit: it.unit, chargeType: it.chargeType, desc: it.desc, date: pq.date });
+      }
+    });
+  });
+  state.lastRateHints = Array.from(seen.values());
+}
+
+function applyLastRate(idx) {
+  const hint = state.lastRateHints[idx];
+  if (!hint) return;
+  const existing = state.q.items.find(i => i.name.trim().toLowerCase() === hint.name.trim().toLowerCase());
+  if (existing) {
+    existing.rate = hint.rate;
+  } else {
+    state.q.items.push({ name: hint.name, desc: hint.desc || '', qty: 1, unit: hint.unit || 'Unit', rate: hint.rate, chargeType: hint.chargeType || 'one-time' });
+  }
+  render();
+  toast(`Applied last quoted rate ₹${hint.rate} for ${hint.name}`);
+}
+
+function polishDesc(idx) {
+  const it = state.q.items[idx];
+  const comp = state.companies[state.q.companyId];
+  const base = it.name || it.desc || 'Service';
+  it.desc = comp.id === 'shubham'
+    ? `End-to-end ${base} configured for seamless business communication, automated workflows, reliable delivery, and dedicated technical support.`
+    : `Result-driven ${base} tailored for brand visibility, audience engagement, conversion optimization, and transparent performance reporting.`;
+  render();
+  toast('Description polished!');
+}
+
+// ============================================================================
+// 5. SAVE, GOOGLE SHEET + DRIVE PDF LINK, PRINT & WHATSAPP
+// ============================================================================
+function saveLocalQuote(q) {
+  const c = computeQuote(q);
+  const record = { ...structuredClone(q), grandTotal: Math.round(c.grandTotal), savedAt: new Date().toLocaleString('en-IN') };
+  const idx = state.quotes.findIndex(x => x.id === record.id);
+  if (idx > -1) state.quotes[idx] = record;
+  else state.quotes.unshift(record);
+  write(KEYS.quotes, state.quotes);
+
+  if (record.client.name.trim()) {
+    const ci = state.customers.findIndex(c => c.name.trim().toLowerCase() === record.client.name.trim().toLowerCase());
+    if (ci > -1) state.customers[ci] = { ...state.customers[ci], ...record.client };
+    else state.customers.unshift({ ...record.client, id: 'C-' + Date.now() });
+    write(KEYS.customers, state.customers);
+  }
+  return record;
+}
+
+async function syncSheet(record, generatePdf = false) {
+  const url = localStorage.getItem(KEYS.sheetUrl);
+  if (!url) return null;
+  const c = computeQuote(record);
+  const comp = state.companies[record.companyId];
+  const payload = {
+    id: record.id,
+    savedAt: record.savedAt,
+    date: record.date,
+    buyerName: `[${comp.shortCode} ${record.quoteNo}] ${record.client.name}`,
+    buyerContact: record.client.phone,
+    buyerEmail: record.client.email,
+    buyerGst: record.client.gstin,
+    buyerAddress: record.client.address,
+    gstMode: record.gstMode === 'none' ? 'NO_GST' : (record.gstMode === 'intra' ? 'INTRA' : 'INTER'),
+    items: record.items.map(i => ({ desc: i.name, code: i.unit, unit: i.qty, rate: i.rate })),
+    itemsSummary: record.items.map(i => `${i.name} (${i.qty} x ${i.rate})`).join(' | '),
+    taxableTotal: c.taxable.toFixed(2),
+    cgstTotal: c.cgst.toFixed(2),
+    sgstTotal: c.sgst.toFixed(2),
+    igstTotal: c.igst.toFixed(2),
+    adjustment: (-c.discount).toFixed(2),
+    roundOff: '0.00',
+    grandTotal: Math.round(c.grandTotal),
+    amountInWords: numToWords(c.grandTotal),
+    generatePdf
+  };
+
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    return await res.json();
+  } catch {
+    await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    return { status: 'sent' };
+  }
+}
+
+async function handleSave() {
+  if (!state.q.client.name.trim()) { toast('Enter Client Name first!'); return; }
+  const rec = saveLocalQuote(state.q);
+  const url = localStorage.getItem(KEYS.sheetUrl);
+  if (url) {
+    toast('Saving & syncing to Google Sheet...');
+    await syncSheet(rec, false);
+    toast('Saved to History & Google Sheet!');
+  } else {
+    toast('Saved to History!');
+  }
+  render();
+}
+
+async function handlePDF() {
+  if (state.q.client.name.trim()) {
+    const rec = saveLocalQuote(state.q);
+    if (localStorage.getItem(KEYS.sheetUrl)) {
+      toast('Creating Drive PDF Link & Updating Sheet...');
+      const res = await syncSheet(rec, true);
+      if (res?.pdfUrl) {
+        state.q.pdfUrl = res.pdfUrl;
+        saveLocalQuote(state.q);
+        toast('Drive PDF Link Saved to Sheet!');
+      }
+    }
+  }
+  const comp = state.companies[state.q.companyId].name.replace(/[^a-zA-Z0-9]/g, '');
+  const prev = document.title;
+  document.title = `Quotation_${comp}_${state.q.quoteNo}`;
+  window.print();
+  setTimeout(() => { document.title = prev; }, 900);
+}
+
+// ============================================================================
+// 6. LIVE A4 QUOTATION PREVIEW RENDERER
+// ============================================================================
+function renderPreviewPaper() {
+  const q = state.q;
+  const comp = state.companies[q.companyId];
+  const p = comp.palette;
+  const c = computeQuote(q);
+  const showGst = q.gstMode !== 'none';
+  const isBanner = q.template === 'modern';
+  const isCorp = q.template === 'corporate';
+  const isCrea = q.template === 'creative';
+
+  // Client favicon for Co-Branded optional mode
+  let clientLogoUrl = '';
+  if (q.coBranded && q.client.website) {
+    const dom = q.client.website.replace(/^https?:\/\//, '').split('/')[0];
+    if (dom) clientLogoUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(dom)}&sz=128`;
+  }
+
+  // 1-Tap Approve on WhatsApp URL inside PDF!
+  const waNum = (comp.phone || '').replace(/\D/g, '');
+  const waApproveText = encodeURIComponent(`Hi ${comp.name}, I approve Quotation ${q.quoteNo} (${fmtClean(c.grandTotal)}). Please proceed!`);
+  const waApproveHref = waNum ? `https://wa.me/${waNum.length===10?'91'+waNum:waNum}?text=${waApproveText}` : `https://wa.me/?text=${waApproveText}`;
+
+  const qrAmt = c.advanceAmt > 0 ? c.advanceAmt : Math.round(c.grandTotal);
+  const upiUri = comp.upiId ? `upi://pay?pa=${encodeURIComponent(comp.upiId)}&pn=${encodeURIComponent(comp.name)}&am=${qrAmt}&cu=INR&tn=${encodeURIComponent(q.quoteNo)}` : '';
+
+  return `
+    <div class="print-sheet bg-white text-slate-900 rounded-md shadow-xl border border-slate-200 overflow-hidden mx-auto max-w-[794px]">
+      <div class="flex">
+        ${isCrea ? `<div class="w-2.5 shrink-0" style="background:linear-gradient(180deg,${p.primary},${p.secondary},${p.accent})"></div>` : ''}
+        <div class="flex-1 p-6 sm:p-8 text-[12px] leading-relaxed">
+
+          <!-- HEADER -->
+          ${isBanner ? `
+            <div class="rounded-xl p-5 text-white mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" style="background:linear-gradient(135deg,${p.primary},${p.secondary})">
+              <div class="flex items-center gap-3.5">
+                <img src="${esc(comp.logoUrl)}" class="h-13 w-13 max-h-14 rounded-lg bg-white p-1 object-contain" alt="Logo"/>
+                ${q.coBranded ? `<span class="text-lg font-light opacity-75">×</span>${clientLogoUrl ? `<img src="${clientLogoUrl}" class="h-10 w-10 rounded-lg bg-white p-1 object-contain"/>` : `<div class="rounded-lg bg-white/15 px-2.5 py-1.5 text-xs font-semibold">${esc(q.client.name || 'Client')}</div>`}` : ''}
+                <div>
+                  <h1 class="text-lg font-bold tracking-tight">${esc(comp.name)}</h1>
+                  <p class="text-[11px] opacity-85">${esc(comp.tagline)}</p>
+                  <p class="text-[10px] opacity-80">${esc(comp.email)} • ${esc(comp.website)}</p>
+                </div>
+              </div>
+              <div class="sm:text-right">
+                <div class="text-[10px] uppercase tracking-widest opacity-80">Quotation</div>
+                <div class="text-base font-bold">${esc(q.quoteNo)}</div>
+                <div class="text-[11px] opacity-90">Date: ${esc(q.date)} • Valid: ${esc(q.validUntil)}</div>
+              </div>
+            </div>
+          ` : `
+            <div class="pb-4 mb-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b-2" style="border-color:${isCorp ? p.primary : '#e2e8f0'}">
+              <div class="flex items-start gap-3">
+                <img src="${esc(comp.logoUrl)}" class="h-14 w-14 rounded-lg border border-slate-200 bg-white p-1 object-contain" alt="Logo"/>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h1 class="text-lg font-bold" style="color:${p.primary}">${esc(comp.name)}</h1>
+                    ${q.coBranded && q.client.name ? `<span class="text-xs font-semibold text-slate-400">× ${esc(q.client.name)}</span>` : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-500">${esc(comp.tagline)}</p>
+                  <p class="text-[11px] text-slate-600 mt-0.5">${esc(comp.email)} • ${esc(comp.website)}</p>
+                  ${comp.gstin ? `<p class="text-[10.5px] font-medium">GSTIN: ${esc(comp.gstin)}</p>` : ''}
+                </div>
+              </div>
+              <div class="sm:text-right">
+                <span class="inline-block rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider mb-1" style="background:${p.softBg};color:${p.secondary}">Quotation</span>
+                <div class="text-sm font-bold">${esc(q.quoteNo)}</div>
+                <div class="text-[11px] text-slate-500">Date: ${esc(q.date)}</div>
+                <div class="text-[11px] text-slate-500">Valid Till: ${esc(q.validUntil)}</div>
+              </div>
+            </div>
+          `}
+
+          <!-- OPTIONAL CO-BRANDED GOAL BOX -->
+          ${q.coBranded && q.clientGoal ? `
+            <div class="mb-4 rounded-lg border p-3 text-[11.5px]" style="background:${p.softBg};border-color:${p.secondary}33">
+              <span class="font-bold uppercase text-[10px] tracking-wider" style="color:${p.secondary}">Prepared Exclusively For ${esc(q.client.name || 'You')} — Project Goal</span>
+              <div class="text-slate-800 mt-0.5">${esc(q.clientGoal)}</div>
+            </div>
+          ` : ''}
+
+          <!-- SUBJECT & CLIENT -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+            <div class="rounded-lg border border-slate-200 p-3">
+              <div class="text-[10px] font-bold uppercase tracking-wider mb-1" style="color:${p.secondary}">Prepared For</div>
+              <div class="text-sm font-bold">${esc(q.client.name || 'Client / Company Name')}</div>
+              ${q.client.address ? `<div class="text-[11px] text-slate-600 mt-0.5">${esc(q.client.address)}</div>` : ''}
+              <div class="text-[11px] text-slate-600 mt-1 space-y-0.5">
+                ${q.client.phone ? `<div>Phone: ${esc(q.client.phone)}</div>` : ''}
+                ${q.client.email ? `<div>Email: ${esc(q.client.email)}</div>` : ''}
+                ${q.client.gstin ? `<div>GSTIN: ${esc(q.client.gstin)}</div>` : ''}
+              </div>
+            </div>
+
+            <div class="rounded-lg border border-slate-200 p-3 flex flex-col justify-between">
+              <div>
+                <div class="text-[10px] font-bold uppercase tracking-wider mb-1" style="color:${p.secondary}">Proposal Subject</div>
+                <div class="font-semibold text-slate-800">${esc(q.subject || 'Service Proposal & Pricing Estimate')}</div>
+              </div>
+              <div class="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-[11px] text-slate-500">${showGst ? (q.gstMode==='intra' ? `GST ${q.gstPercent}% (CGST+SGST)` : `IGST ${q.gstPercent}%`) : 'Non-GST Estimate'}</span>
+                <span class="text-sm font-bold" style="color:${p.primary}">${fmtINR(c.grandTotal)}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ITEMS TABLE -->
+          <table class="w-full border-collapse mb-5">
+            <thead>
+              <tr style="background:${isCorp || isBanner ? p.primary : p.softBg}; color:${isCorp || isBanner ? '#fff' : p.primary}">
+                <th class="py-2 px-2.5 text-left text-[11px] font-semibold border border-slate-200 w-8">#</th>
+                <th class="py-2 px-2.5 text-left text-[11px] font-semibold border border-slate-200">Service &amp; Scope</th>
+                <th class="py-2 px-2 text-center text-[11px] font-semibold border border-slate-200 w-20">Qty</th>
+                <th class="py-2 px-2 text-right text-[11px] font-semibold border border-slate-200 w-24">Rate</th>
+                ${showGst ? `<th class="py-2 px-2 text-center text-[11px] font-semibold border border-slate-200 w-14">GST</th>` : ''}
+                <th class="py-2 px-2.5 text-right text-[11px] font-semibold border border-slate-200 w-28">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${c.lines.map((it, i) => `
+                <tr class="avoid-break">
+                  <td class="py-2.5 px-2.5 border border-slate-200 align-top text-slate-500">${i+1}</td>
+                  <td class="py-2.5 px-2.5 border border-slate-200 align-top">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-semibold text-slate-900">${esc(it.name || 'Service')}</span>
+                      <span class="text-[9px] uppercase rounded px-1.5 py-0.5 font-semibold ${it.chargeType==='recurring'?'bg-blue-50 text-blue-700':'bg-slate-100 text-slate-600'}">${it.chargeType==='recurring'?'Monthly / Recurring':'One-Time'}</span>
+                    </div>
+                    ${it.desc ? `<p class="text-[11px] text-slate-600 mt-1">${esc(it.desc)}</p>` : ''}
+                  </td>
+                  <td class="py-2.5 px-2 border border-slate-200 align-top text-center">${it.qty} <span class="text-[10px] text-slate-400">${esc(it.unit)}</span></td>
+                  <td class="py-2.5 px-2 border border-slate-200 align-top text-right">${fmtINR(it.rate)}</td>
+                  ${showGst ? `<td class="py-2.5 px-2 border border-slate-200 align-top text-center">${q.gstPercent}%</td>` : ''}
+                  <td class="py-2.5 px-2.5 border border-slate-200 align-top text-right font-semibold">${fmtINR(it.base * (showGst ? (1 + (Number(q.gstPercent)||18)/100) : 1))}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          <!-- ONE-TIME VS MONTHLY SPLIT + TOTALS -->
+          <div class="avoid-break grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
+            <div class="space-y-2.5">
+              ${c.hasBothTypes ? `
+                <div class="rounded-lg border p-3 space-y-1.5" style="background:${p.softBg};border-color:${p.secondary}33">
+                  <div class="text-[10px] font-bold uppercase tracking-wider" style="color:${p.secondary}">Clear Payment Breakdown</div>
+                  <div class="flex justify-between text-[11.5px]"><span>One-Time Setup Total:</span><strong>${fmtINR(c.oneTimeTotal)}</strong></div>
+                  <div class="flex justify-between text-[11.5px]"><span>Recurring / Subscription Total:</span><strong>${fmtINR(c.monthlyTotal)}</strong></div>
+                </div>
+              ` : ''}
+              ${c.discount > 0 ? `
+                <div class="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-semibold text-emerald-800">
+                  🎉 Bundle Savings: You Save ${fmtINR(c.discount)} on this quotation!
+                </div>
+              ` : ''}
+              <div class="rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-[11px]">
+                <span class="text-[9.5px] font-bold uppercase text-slate-400 block">Amount in Words</span>
+                <span class="font-semibold text-slate-800">${numToWords(c.grandTotal)}</span>
+              </div>
+            </div>
+
+            <div class="rounded-lg border border-slate-200 p-3 space-y-1.5 text-[11.5px]">
+              <div class="flex justify-between"><span class="text-slate-500">Subtotal</span><span>${fmtINR(c.subtotal)}</span></div>
+              ${c.discount > 0 ? `<div class="flex justify-between text-emerald-700"><span>Discount</span><span>- ${fmtINR(c.discount)}</span></div>` : ''}
+              ${showGst ? `
+                <div class="flex justify-between border-t border-slate-100 pt-1"><span>Taxable Value</span><span>${fmtINR(c.taxable)}</span></div>
+                ${q.gstMode === 'intra'
+                  ? `<div class="flex justify-between text-slate-600"><span>CGST (${q.gstPercent/2}%)</span><span>${fmtINR(c.cgst)}</span></div>
+                     <div class="flex justify-between text-slate-600"><span>SGST (${q.gstPercent/2}%)</span><span>${fmtINR(c.sgst)}</span></div>`
+                  : `<div class="flex justify-between text-slate-600"><span>IGST (${q.gstPercent}%)</span><span>${fmtINR(c.igst)}</span></div>`}
+              ` : ''}
+              <div class="flex justify-between text-sm font-bold pt-2 border-t-2" style="border-color:${p.primary};color:${p.primary}">
+                <span>Grand Total</span><span>${fmtINR(c.grandTotal)}</span>
+              </div>
+              ${c.advanceAmt > 0 ? `
+                <div class="flex justify-between text-[11px] font-semibold text-slate-700 pt-1">
+                  <span>Booking Advance (${q.advancePercent}%)</span><span>${fmtINR(c.advanceAmt)}</span>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- 3-STEP DELIVERY TIMELINE -->
+          ${q.showTimeline ? `
+            <div class="avoid-break mb-5 rounded-lg border border-slate-200 p-3">
+              <div class="text-[10px] font-bold uppercase tracking-wider mb-2" style="color:${p.secondary}">Delivery Roadmap</div>
+              <div class="grid grid-cols-3 gap-2 text-center text-[10.5px]">
+                ${comp.timeline.map((step, idx) => `
+                  <div class="rounded-md py-1.5 px-2 font-medium" style="background:${p.softBg};color:${p.primary}">
+                    <span class="font-bold">${idx+1}.</span> ${esc(step)}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- TERMS, QR CODE & 1-TAP WHATSAPP APPROVE -->
+          <div class="avoid-break pt-4 border-t border-slate-200 flex flex-col sm:flex-row justify-between gap-4">
+            <div class="flex-1 space-y-2">
+              <div class="text-[10px] font-bold uppercase tracking-wider" style="color:${p.secondary}">Terms &amp; Payment</div>
+              <ul class="list-disc pl-4 space-y-0.5 text-[10.5px] text-slate-600">
+                ${q.terms.filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('')}
+              </ul>
+              ${comp.bankInfo ? `<div class="text-[10.5px] text-slate-700 font-medium pt-1">Bank: ${esc(comp.bankInfo)}</div>` : ''}
+              ${q.showApproveBtn ? `
+                <div class="pt-2">
+                  <a href="${waApproveHref}" target="_blank" class="inline-block rounded-lg bg-emerald-600 text-white px-3.5 py-1.5 text-[11px] font-bold no-underline">
+                    ✅ Approve This Quotation on WhatsApp
+                  </a>
+                </div>
+              ` : ''}
+            </div>
+
+            ${q.showQr && upiUri ? `
+              <div class="text-center border border-slate-200 rounded-lg p-2.5 shrink-0 self-start">
+                <div id="qrTarget" data-upi="${esc(upiUri)}" class="w-20 h-20 mx-auto flex items-center justify-center bg-white"></div>
+                <div class="text-[10px] font-bold mt-1" style="color:${p.primary}">Scan to Pay ${fmtClean(qrAmt)}</div>
+                <div class="text-[9px] text-slate-400">${c.advanceAmt > 0 ? `${q.advancePercent}% Advance` : 'UPI Pay'}</div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- TRUST FOOTER -->
+          <div class="mt-5 pt-2.5 border-t border-slate-200 text-center text-[10px] text-slate-400">
+            ${esc(comp.trustLinks)} • ${esc(comp.email)}
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function mountQRCode() {
+  const box = document.getElementById('qrTarget');
+  if (!box || !window.QRCode) return;
+  const uri = box.getAttribute('data-upi');
+  if (!uri) return;
+  box.innerHTML = '';
+  new QRCode(box, { text: uri, width: 80, height: 80, correctLevel: QRCode.CorrectLevel.M });
+  setTimeout(() => {
+    const cvs = box.querySelector('canvas');
+    if (cvs) {
+      const img = document.createElement('img');
+      img.src = cvs.toDataURL('image/png');
+      img.className = 'w-20 h-20';
+      box.innerHTML = '';
+      box.appendChild(img);
+    }
+  }, 30);
+}
+
+// ============================================================================
+// 7. MAIN SPLIT-SCREEN STUDIO RENDER
+// ============================================================================
+function render() {
+  const q = state.q;
+  const comp = state.companies[q.companyId];
+
+  // Returning buyer suggestions
+  const cName = q.client.name.trim().toLowerCase();
+  const matchingCustomers = cName
+    ? state.customers.filter(c => c.name.toLowerCase().includes(cName) && c.name.toLowerCase() !== cName).slice(0, 4)
+    : [];
+
+  document.getElementById('app').innerHTML = `
+    <!-- TOP BAR -->
+    <header class="no-print sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-2.5">
+      <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5">
+          <img src="${esc(comp.logoUrl)}" class="h-8 w-8 rounded-lg border border-slate-200 bg-white p-0.5 object-contain" alt="Logo"/>
+          <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+            <button onclick="switchCompany('shubham')" class="px-3 py-1 rounded-lg text-xs font-semibold transition ${q.companyId==='shubham'?'bg-white dark:bg-slate-900 shadow-sm text-blue-700 dark:text-blue-400':'text-slate-500'}">Shubham Communication</button>
+            <button onclick="switchCompany('digisathi')" class="px-3 py-1 rounded-lg text-xs font-semibold transition ${q.companyId==='digisathi'?'bg-white dark:bg-slate-900 shadow-sm text-violet-700 dark:text-violet-400':'text-slate-500'}">Your Digisathi</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="state.q=createBlankQuote(state.q.companyId);state.lastRateHints=[];render()" class="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">+ New</button>
+          <button onclick="openHistoryModal()" class="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">History (${state.quotes.length})</button>
+          <button onclick="handleSave()" class="rounded-xl px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm" style="background:${comp.palette.secondary}">Save</button>
+          <button onclick="handlePDF()" class="rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-3.5 py-1.5 text-xs font-semibold">Save PDF</button>
+          <button onclick="openWhatsAppModal()" class="rounded-xl bg-emerald-600 text-white px-3.5 py-1.5 text-xs font-semibold">WhatsApp</button>
+          <button onclick="openSettingsModal()" class="rounded-xl border border-slate-200 dark:border-slate-700 p-1.5 text-slate-600 dark:text-slate-300" title="Settings & Sheet Sync"><i data-lucide="settings" class="w-4 h-4"></i></button>
+          <button onclick="state.theme=state.theme==='light'?'dark':'light';applyTheme();render()" class="rounded-xl border border-slate-200 dark:border-slate-700 p-1.5 text-slate-600 dark:text-slate-300"><i data-lucide="${state.theme==='light'?'moon':'sun'}" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAGIC 1-LINE QUOTE BAR -->
+    <div class="no-print max-w-[1440px] mx-auto px-4 pt-4">
+      <div class="magic-glow rounded-2xl bg-white dark:bg-slate-900 p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <div class="flex items-center gap-2 flex-1">
+          <span class="h-8 w-8 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"><i data-lucide="sparkles" class="w-4 h-4"></i></span>
+          <input id="magicBar" type="text" onkeydown="if(event.key==='Enter') runMagicParse(this.value)"
+            placeholder='Just type & hit Enter: "bulk message monthly 999 one time setup 5000"'
+            class="w-full bg-transparent text-sm outline-none placeholder:text-slate-400" />
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="runMagicParse(document.getElementById('magicBar').value)" class="rounded-xl bg-indigo-600 text-white px-4 py-2 text-xs font-semibold hover:bg-indigo-700">Auto-Build Quote</button>
+        </div>
+      </div>
+      <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+        <span>Try:</span>
+        <button onclick="document.getElementById('magicBar').value='bulk message monthly 999 one time setup 5000';runMagicParse('bulk message monthly 999 one time setup 5000')" class="rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-0.5 hover:border-indigo-400">"bulk message monthly 999 one time setup 5000"</button>
+        <button onclick="document.getElementById('magicBar').value='Rahul Traders 9876543210, 6 month bulk message 999 chatbot setup 5000';runMagicParse('Rahul Traders 9876543210, 6 month bulk message 999 chatbot setup 5000')" class="rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-0.5 hover:border-indigo-400">"Rahul Traders, 6 month bulk message 999 chatbot 5000"</button>
+      </div>
+    </div>
+
+    <!-- MOBILE EDIT/PREVIEW TOGGLE -->
+    <div class="no-print lg:hidden px-4 pt-3">
+      <div class="grid grid-cols-2 rounded-xl bg-white dark:bg-slate-900 p-1 border border-slate-200 dark:border-slate-800">
+        <button onclick="state.mobileView='edit';render()" class="py-1.5 rounded-lg text-xs font-semibold ${state.mobileView==='edit'?'bg-slate-900 text-white dark:bg-white dark:text-slate-900':''}">✏️ Edit Controls</button>
+        <button onclick="state.mobileView='preview';render()" class="py-1.5 rounded-lg text-xs font-semibold ${state.mobileView==='preview'?'bg-slate-900 text-white dark:bg-white dark:text-slate-900':''}">📄 Live PDF Preview</button>
+      </div>
+    </div>
+
+    <!-- SPLIT SCREEN STUDIO -->
+    <main class="max-w-[1440px] mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT: CLEAN GUIDED CONTROLS (5 COLS) -->
+      <section class="no-print lg:col-span-5 space-y-4 ${state.mobileView==='preview'?'hidden lg:block':''}">
+
+        <!-- 1. CLIENT + LAST RATE MEMORY -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Client &amp; Date</h2>
+            <span class="text-[11px] font-semibold text-slate-500">${esc(q.quoteNo)}</span>
+          </div>
+
+          <div class="relative">
+            <input type="text" placeholder="Client / Company Name *" value="${esc(q.client.name)}"
+              oninput="state.q.client.name=this.value;checkLastRates(this.value);updatePreviewOnly()"
+              onblur="setTimeout(()=>{render()},150)"
+              class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-sm font-medium"/>
+            ${matchingCustomers.length ? `
+              <div class="mt-1 rounded-xl border border-indigo-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg divide-y divide-slate-100 dark:divide-slate-700">
+                ${matchingCustomers.map(c => `
+                  <button type="button" onmousedown="pickCustomer('${esc(c.name)}')" class="w-full text-left px-3 py-1.5 text-xs hover:bg-indigo-50 dark:hover:bg-slate-700">
+                    <strong>${esc(c.name)}</strong> <span class="text-slate-400">${esc(c.phone || '')}</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          ${state.lastRateHints.length ? `
+            <div class="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-2.5 space-y-1.5">
+              <div class="text-[11px] font-semibold text-amber-800 dark:text-amber-200">💡 Last Quoted Rate Memory (${esc(q.client.name)}):</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${state.lastRateHints.map((h, i) => `
+                  <button onclick="applyLastRate(${i})" class="rounded-lg bg-white dark:bg-slate-900 border border-amber-300 px-2 py-1 text-[11px] font-medium hover:bg-amber-100">
+                    ${esc(h.name)} @ <strong>₹${h.rate}</strong> (${esc(h.date)}) — Apply
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <input type="text" placeholder="Phone (WhatsApp)" value="${esc(q.client.phone)}" oninput="state.q.client.phone=this.value;updatePreviewOnly()" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2"/>
+            <input type="text" placeholder="GSTIN (Optional)" value="${esc(q.client.gstin)}" oninput="state.q.client.gstin=this.value.toUpperCase();autoDetectGst(this.value);updatePreviewOnly()" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 uppercase"/>
+            <input type="date" value="${esc(q.date)}" oninput="state.q.date=this.value;updatePreviewOnly()" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2"/>
+            <input type="date" value="${esc(q.validUntil)}" oninput="state.q.validUntil=this.value;updatePreviewOnly()" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2"/>
+          </div>
+          <input type="text" placeholder="Proposal Subject (e.g., WhatsApp Automation Plan)" value="${esc(q.subject)}" oninput="state.q.subject=this.value;updatePreviewOnly()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2 text-xs"/>
+        </div>
+
+        <!-- 2. SERVICES & QUICK CHIPS -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">2. Services</h2>
+            <button onclick="state.q.items.push({name:'',desc:'',qty:1,unit:'Unit',rate:0,chargeType:'one-time'});render()" class="text-xs font-semibold text-indigo-600">+ Add Row</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${comp.catalogue.map((s, idx) => `
+              <button onclick="addChip(${idx})" class="rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 px-2.5 py-1 text-[11px] font-medium">+ ${esc(s.name)}</button>
+            `).join('')}
+          </div>
+
+          <div class="space-y-2.5">
+            ${q.items.map((it, i) => `
+              <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-2 bg-slate-50/60 dark:bg-slate-800/30">
+                <div class="flex items-center gap-2">
+                  <input type="text" placeholder="Service Name" value="${esc(it.name)}" oninput="state.q.items[${i}].name=this.value;updatePreviewOnly()" class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold"/>
+                  <select onchange="state.q.items[${i}].chargeType=this.value;render()" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-[11px]">
+                    <option value="one-time" ${it.chargeType==='one-time'?'selected':''}>One-Time</option>
+                    <option value="recurring" ${it.chargeType==='recurring'?'selected':''}>Monthly</option>
+                  </select>
+                  ${q.items.length > 1 ? `<button onclick="state.q.items.splice(${i},1);render()" class="text-red-500 text-xs font-bold px-1">&times;</button>` : ''}
+                </div>
+                <div class="flex gap-1.5">
+                  <input type="text" placeholder="Short description..." value="${esc(it.desc)}" oninput="state.q.items[${i}].desc=this.value;updatePreviewOnly()" class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px]"/>
+                  <button onclick="polishDesc(${i})" class="rounded-lg bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300 px-2 py-1 text-[11px] font-semibold shrink-0" title="Auto-Polish Description">✨ Polish</button>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                  <div><label class="text-[10px] text-slate-400">Qty</label><input type="number" min="1" value="${it.qty}" oninput="state.q.items[${i}].qty=Number(this.value);updatePreviewOnly()" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1"/></div>
+                  <div><label class="text-[10px] text-slate-400">Unit</label><input type="text" value="${esc(it.unit)}" oninput="state.q.items[${i}].unit=this.value;updatePreviewOnly()" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1"/></div>
+                  <div><label class="text-[10px] text-slate-400">Rate (₹)</label><input type="number" min="0" value="${it.rate}" oninput="state.q.items[${i}].rate=Number(this.value);updatePreviewOnly()" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 font-semibold"/></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- 3. TAX, DISCOUNT & MODERN OPTIONS -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm text-xs">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">3. Tax, Discount &amp; Smart Features</h2>
+          <div class="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+            <button onclick="state.q.gstMode='none';render()" class="py-1.5 rounded-lg font-semibold ${q.gstMode==='none'?'bg-white dark:bg-slate-900 shadow-sm':''}">Without GST</button>
+            <button onclick="state.q.gstMode='intra';render()" class="py-1.5 rounded-lg font-semibold ${q.gstMode==='intra'?'bg-white dark:bg-slate-900 shadow-sm':''}">Local GST</button>
+            <button onclick="state.q.gstMode='inter';render()" class="py-1.5 rounded-lg font-semibold ${q.gstMode==='inter'?'bg-white dark:bg-slate-900 shadow-sm':''}">IGST</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            ${q.gstMode !== 'none' ? `
+              <div><label class="text-[10px] text-slate-400">GST %</label><select onchange="state.q.gstPercent=Number(this.value);render()" class="mt-0.5 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent px-2 py-1.5">${[5,12,18,28].map(g=>`<option value="${g}" ${q.gstPercent===g?'selected':''}>${g}%</option>`).join('')}</select></div>
+            ` : '<div></div>'}
+            <div>
+              <label class="text-[10px] text-slate-400">Discount</label>
+              <div class="mt-0.5 flex">
+                <input type="number" min="0" value="${q.discountValue}" oninput="state.q.discountValue=Number(this.value);updatePreviewOnly()" class="w-full rounded-l-lg border border-slate-200 dark:border-slate-700 bg-transparent px-2 py-1.5"/>
+                <select onchange="state.q.discountType=this.value;updatePreviewOnly()" class="rounded-r-lg border-y border-r border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-1"><option value="flat" ${q.discountType==='flat'?'selected':''}>₹</option><option value="percent" ${q.discountType==='percent'?'selected':''}>%</option></select>
+              </div>
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">Advance %</label>
+              <input type="number" min="0" max="100" value="${q.advancePercent}" oninput="state.q.advancePercent=Number(this.value);updatePreviewOnly()" class="mt-0.5 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent px-2 py-1.5"/>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" ${q.coBranded?'checked':''} onchange="state.q.coBranded=this.checked;render()"/> <span>Co-Branded Header &amp; Client Goal Box (Optional)</span></label>
+            ${q.coBranded ? `
+              <div class="grid grid-cols-1 gap-2 pl-5">
+                <input type="text" placeholder="Client Website (e.g. client.com for icon)" value="${esc(q.client.website)}" oninput="state.q.client.website=this.value;updatePreviewOnly()" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent px-2.5 py-1.5"/>
+                <input type="text" placeholder="Client Goal (e.g. Automate 500+ daily WhatsApp leads)" value="${esc(q.clientGoal)}" oninput="state.q.clientGoal=this.value;updatePreviewOnly()" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent px-2.5 py-1.5"/>
+              </div>
+            ` : ''}
+            <div class="flex flex-wrap gap-4">
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${q.showTimeline?'checked':''} onchange="state.q.showTimeline=this.checked;render()"/> Delivery Timeline</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${q.showApproveBtn?'checked':''} onchange="state.q.showApproveBtn=this.checked;render()"/> WhatsApp Approve Btn</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${q.showQr?'checked':''} onchange="state.q.showQr=this.checked;render()"/> UPI QR Code</label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: LIVE A4 PREVIEW (7 COLS) -->
+      <section class="print-only-wrap lg:col-span-7 space-y-3 ${state.mobileView==='edit'?'hidden lg:block':''}">
+        <div class="no-print flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 px-3.5 py-2">
+          <span class="text-xs font-semibold text-slate-500">Live A4 Template:</span>
+          <div class="flex flex-wrap gap-1.5">
+            ${[['modern','Proposal Banner'],['minimal','Clean Minimal'],['corporate','Corporate Box'],['creative','Accent Stripe']].map(([id, lbl]) => `
+              <button onclick="state.q.template='${id}';render()" class="rounded-lg px-2.5 py-1 text-xs font-medium ${q.template===id?'bg-slate-900 text-white dark:bg-white dark:text-slate-900':'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+        <div id="livePaperMount">${renderPreviewPaper()}</div>
+      </section>
+
+    </main>
+  `;
+  lucide.createIcons();
+  mountQRCode();
+}
+
+function updatePreviewOnly() {
+  const m = document.getElementById('livePaperMount');
+  if (m) {
+    m.innerHTML = renderPreviewPaper();
+    mountQRCode();
+  }
+}
+
+// ============================================================================
+// 8. QUICK HELPERS & MODALS
+// ============================================================================
+function switchCompany(cid) {
+  state.q.companyId = cid;
+  state.q.quoteNo = nextQuoteNo(cid);
+  state.q.terms = [...state.companies[cid].defaultTerms];
+  state.q.showQr = Boolean(state.companies[cid].upiId);
+  checkLastRates(state.q.client.name);
+  render();
+}
+
+function pickCustomer(name) {
+  const c = state.customers.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (!c) return;
+  state.q.client = { ...state.q.client, ...c };
+  if (c.gstin) autoDetectGst(c.gstin);
+  checkLastRates(c.name);
+  render();
+}
+
+function autoDetectGst(gst) {
+  const g = (gst || '').trim().toUpperCase();
+  if (g.length >= 2 && /^\d{2}/.test(g)) {
+    state.q.gstMode = g.startsWith('19') ? 'intra' : 'inter';
+  }
+}
+
+function addChip(idx) {
+  const s = state.companies[state.q.companyId].catalogue[idx];
+  state.q.items.push({ name: s.name, desc: s.desc, qty: 1, unit: s.unit, rate: 0, chargeType: s.chargeType });
+  render();
+}
+
+function showModal(html) {
+  document.getElementById('modalRoot').innerHTML = `<div class="no-print fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm overflow-y-auto p-4 flex items-start justify-center">${html}</div>`;
+  lucide.createIcons();
+}
+function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+
+function openHistoryModal() {
+  const totalVal = state.quotes.reduce((s, x) => s + (Number(x.grandTotal) || 0), 0);
+  const approved = state.quotes.filter(x => x.status === 'Approved').length;
+  showModal(`
+    <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-2xl p-5 shadow-2xl space-y-4 mt-8">
+      <div class="flex justify-between items-center"><h3 class="font-bold text-base">Saved Quotations (${state.quotes.length})</h3><button onclick="closeModal()" class="text-xl">&times;</button></div>
+      <div class="grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-2.5"><div class="text-slate-400">Total Quotes</div><div class="font-bold text-sm">${state.quotes.length}</div></div>
+        <div class="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 p-2.5"><div class="text-emerald-600">Approved</div><div class="font-bold text-sm">${approved}</div></div>
+        <div class="rounded-xl bg-indigo-50 dark:bg-indigo-950/40 p-2.5"><div class="text-indigo-600">Pipeline Value</div><div class="font-bold text-sm">${fmtClean(totalVal)}</div></div>
+      </div>
+      <div class="max-h-96 overflow-y-auto space-y-2">
+        ${state.quotes.length === 0 ? '<p class="text-xs text-slate-400 text-center py-8">No saved quotations yet.</p>' : state.quotes.map(x => `
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <div class="font-bold">${esc(x.client.name)} <span class="text-slate-400 font-normal">(${esc(x.quoteNo)})</span></div>
+              <div class="text-slate-500">${esc(state.companies[x.companyId].name)} • ${esc(x.date)} • <strong>${fmtClean(x.grandTotal)}</strong></div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <select onchange="setStatus('${x.id}',this.value)" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent px-2 py-1">
+                ${['Sent','Follow-Up','Approved','Rejected'].map(st=>`<option value="${st}" ${x.status===st?'selected':''}>${st}</option>`).join('')}
+              </select>
+              ${x.pdfUrl ? `<a href="${esc(x.pdfUrl)}" target="_blank" class="rounded-lg border px-2 py-1 font-semibold">PDF</a>` : ''}
+              <button onclick="loadQuote('${x.id}')" class="rounded-lg bg-slate-900 text-white px-2.5 py-1 font-semibold">Load</button>
+              <button onclick="delQuote('${x.id}')" class="text-red-500 px-1.5 font-bold">&times;</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`);
+}
+function setStatus(id, st) { const x = state.quotes.find(q => q.id === id); if (x) { x.status = st; write(KEYS.quotes, state.quotes); toast('Status updated'); } }
+function loadQuote(id) { const x = state.quotes.find(q => q.id === id); if (x) { state.q = structuredClone(x); checkLastRates(state.q.client.name); closeModal(); render(); } }
+function delQuote(id) { state.quotes = state.quotes.filter(q => q.id !== id); write(KEYS.quotes, state.quotes); openHistoryModal(); }
+
+function openWhatsAppModal() {
+  const q = state.q, comp = state.companies[q.companyId], c = computeQuote(q);
+  const itemsTxt = q.items.map(i => `• ${i.name}: ${fmtClean(i.qty * i.rate)}${i.chargeType==='recurring'?'/mo':''}`).join('\n');
+  const linkTxt = q.pdfUrl ? `\n*View Quotation PDF:* ${q.pdfUrl}\n` : '';
+  const msg = `Hello ${q.client.name || 'Sir/Madam'},\n\nSharing Quotation *${q.quoteNo}* from *${comp.name}*.\n${linkTxt}\n*Summary:*\n${itemsTxt}\n\n*Grand Total:* *${fmtClean(c.grandTotal)}* (Valid till ${q.validUntil})\n\nLet us know if you would like us to proceed!`;
+  showModal(`
+    <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-3 mt-10 text-xs">
+      <div class="flex justify-between items-center"><h3 class="font-bold text-base">WhatsApp Quotation Message</h3><button onclick="closeModal()" class="text-xl">&times;</button></div>
+      <textarea id="waOut" rows="9" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent p-3">${esc(msg)}</textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="navigator.clipboard.writeText(document.getElementById('waOut').value);toast('Copied!')" class="rounded-xl border px-3 py-2 font-semibold">Copy</button>
+        <button onclick="sendWA()" class="rounded-xl bg-emerald-600 text-white px-4 py-2 font-semibold">Open WhatsApp</button>
+      </div>
+    </div>`);
+}
+function sendWA() {
+  const msg = encodeURIComponent(document.getElementById('waOut').value);
+  let ph = (state.q.client.phone || '').replace(/\D/g, '');
+  if (ph.length === 10) ph = '91' + ph;
+  window.open(ph ? `https://wa.me/${ph}?text=${msg}` : `https://wa.me/?text=${msg}`, '_blank');
+}
+
+function openSettingsModal() {
+  const comp = state.companies[state.q.companyId];
+  const sheetUrl = localStorage.getItem(KEYS.sheetUrl) || '';
+  showModal(`
+    <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-3 mt-8 text-xs">
+      <div class="flex justify-between items-center"><h3 class="font-bold text-base">Settings (${esc(comp.name)})</h3><button onclick="closeModal()" class="text-xl">&times;</button></div>
+      <div><label class="font-semibold">Company Phone (for 1-Tap PDF WhatsApp Approve Button)</label><input id="s_ph" value="${esc(comp.phone)}" placeholder="e.g. 9876543210" class="mt-1 w-full rounded-lg border p-2 bg-transparent"/></div>
+      <div><label class="font-semibold">UPI ID (for Auto Advance QR Code on PDF)</label><input id="s_upi" value="${esc(comp.upiId)}" placeholder="e.g. shubham@okicici" class="mt-1 w-full rounded-lg border p-2 bg-transparent"/></div>
+      <div><label class="font-semibold">Company GSTIN (Optional)</label><input id="s_gst" value="${esc(comp.gstin)}" placeholder="Leave blank if unregistered" class="mt-1 w-full rounded-lg border p-2 bg-transparent uppercase"/></div>
+      <div><label class="font-semibold">Google Apps Script URL (Auto-Sync &amp; Drive PDF)</label><input id="s_sheet" value="${esc(sheetUrl)}" placeholder="https://script.google.com/macros/s/.../exec" class="mt-1 w-full rounded-lg border p-2 bg-transparent"/></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal()" class="rounded-xl border px-3 py-2">Cancel</button>
+        <button onclick="saveSettings()" class="rounded-xl bg-slate-900 text-white px-4 py-2 font-semibold">Save Settings</button>
+      </div>
+    </div>`);
+}
+function saveSettings() {
+  const comp = state.companies[state.q.companyId];
+  comp.phone = document.getElementById('s_ph').value.trim();
+  comp.upiId = document.getElementById('s_upi').value.trim();
+  comp.gstin = document.getElementById('s_gst').value.trim().toUpperCase();
+  state.q.showQr = Boolean(comp.upiId);
+  write(KEYS.companies, state.companies);
+  const su = document.getElementById('s_sheet').value.trim();
+  if (su) localStorage.setItem(KEYS.sheetUrl, su); else localStorage.removeItem(KEYS.sheetUrl);
+  closeModal(); render(); toast('Settings saved!');
+}
+
+render();
+</script>
+</body>
+</html>
